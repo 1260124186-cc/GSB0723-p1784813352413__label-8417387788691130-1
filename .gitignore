@@ -48,6 +48,8 @@ htmlcov/
 
 # Numba cache
 __numba_cache__/
+.numba_cache/
+numba_cache/
 
 # Results and outputs
 results/

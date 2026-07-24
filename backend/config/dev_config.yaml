@@ -1,0 +1,40 @@
+# 开发模式配置（dev）
+# 用途：日常开发调试，快速验证算法逻辑
+# 特点：小图像尺寸、少迭代、快速反馈、详细日志
+
+optical_system:
+  wavelength: 193.0
+  na: 1.35
+  sigma: 0.75
+  pixel_size: 1.0
+  defocus: 0.0
+  magnification: 4.0
+
+optimization:
+  optimizer_type: gradient_descent
+  max_iter: 20
+  learning_rate: 0.1
+  tol: 1.0e-6
+  early_stop_patience: 5
+  lr_scheduler: null
+  metric: mse
+  bounds:
+    - 0.0
+    - 1.0
+  verbose: true
+  random_seed: 42
+
+image:
+  size: 32
+  pattern_type: rectangle
+
+output:
+  save_dir: ./results/dev
+  save_images: true
+  save_history: true
+  image_format: png
+  log_level: DEBUG
+
+imaging:
+  resist_threshold: 0.3
+  apply_resist: false

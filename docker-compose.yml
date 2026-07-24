@@ -1,55 +1,77 @@
 # 计算光刻仿真框架 Docker Compose 配置
+# 支持 dev / experiment / benchmark / test / doctor 五种运行方式
+
+x-base-env: &base-env
+  PYTHONPATH: /app
+  MPLBACKEND: Agg
+  NUMBA_CACHE_DIR: /tmp/numba_cache
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUNBUFFERED: "1"
+
+x-base-build: &base-build
+  context: ./backend
+  dockerfile: Dockerfile
+
+x-base-volumes: &base-volumes
+  - ./results:/app/results
+  - ./backend/config:/app/config:ro
 
 services:
-  # 后端仿真服务
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: litho-sim-backend
-    volumes:
-      # 挂载结果输出目录
-      - ./results:/app/results
-      # 挂载配置文件（可选）
-      - ./backend/config:/app/config:ro
-    environment:
-      - PYTHONPATH=/app
-      - NUMBA_CACHE_DIR=/tmp/numba_cache
-    # 运行优化示例
-    command: python -m examples.run_optimization
-    # 资源限制（可选）
+  dev:
+    build: *base-build
+    container_name: litho-sim-dev
+    volumes: *base-volumes
+    environment: *base-env
+    command: python -m cli dev
+    profiles:
+      - dev
     deploy:
       resources:
         limits:
           memory: 4G
-        reservations:
-          memory: 1G
 
-  # 性能测试服务
+  experiment:
+    build: *base-build
+    container_name: litho-sim-experiment
+    volumes: *base-volumes
+    environment: *base-env
+    command: python -m cli experiment
+    profiles:
+      - experiment
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+
   benchmark:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    build: *base-build
     container_name: litho-sim-benchmark
-    volumes:
-      - ./results:/app/results
-    environment:
-      - PYTHONPATH=/app
-      - NUMBA_CACHE_DIR=/tmp/numba_cache
-    command: python -m examples.performance_benchmark
+    volumes: *base-volumes
+    environment: *base-env
+    command: python -m cli benchmark
     profiles:
       - benchmark
+    deploy:
+      resources:
+        limits:
+          memory: 4G
 
-  # 单元测试服务
+  doctor:
+    build: *base-build
+    container_name: litho-sim-doctor
+    volumes: *base-volumes
+    environment: *base-env
+    command: python -m cli doctor
+    profiles:
+      - dev
+      - doctor
+
   test:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    build: *base-build
     container_name: litho-sim-test
     volumes:
       - ./backend:/app
-    environment:
-      - PYTHONPATH=/app
-    command: pytest tests/ -v --tb=short
+    environment: *base-env
+    command: python -m pytest tests/ -v --tb=short
     profiles:
       - test
