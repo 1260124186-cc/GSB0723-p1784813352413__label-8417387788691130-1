@@ -1,0 +1,46 @@
+# 批量实验模式配置（experiment）
+# 用途：在两台机器上可重复地批量跑版图优化实验
+# 特点：固定随机种子、标准图像尺寸、结构化输出、完整日志
+
+optical_system:
+  wavelength: 193.0
+  na: 1.35
+  sigma: 0.75
+  pixel_size: 1.0
+  defocus: 0.0
+  magnification: 4.0
+
+optimization:
+  optimizer_type: gradient_descent
+  max_iter: 100
+  learning_rate: 0.01
+  tol: 1.0e-7
+  early_stop_patience: 15
+  lr_scheduler: null
+  metric: mse
+  bounds:
+    - 0.0
+    - 1.0
+  verbose: true
+  random_seed: 42
+  population_size: 50
+  crossover_rate: 0.8
+  mutation_rate: 0.1
+  rl_gamma: 0.99
+  rl_epsilon: 0.1
+  rl_epsilon_decay: 0.995
+
+image:
+  size: 64
+  pattern_type: rectangle
+
+output:
+  save_dir: ./results/experiment
+  save_images: true
+  save_history: true
+  image_format: png
+  log_level: INFO
+
+imaging:
+  resist_threshold: 0.3
+  apply_resist: true

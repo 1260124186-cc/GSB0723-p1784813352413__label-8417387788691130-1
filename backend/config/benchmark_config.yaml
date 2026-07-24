@@ -1,0 +1,44 @@
+# 基准测试模式配置（benchmark）
+# 用途：性能基准测试，比较不同机器/版本的耗时
+# 特点：多种图像尺寸、多次重复取均值、不保存图片、关闭详细日志
+
+optical_system:
+  wavelength: 193.0
+  na: 1.35
+  sigma: 0.75
+  pixel_size: 1.0
+  defocus: 0.0
+  magnification: 4.0
+
+optimization:
+  optimizer_type: gradient_descent
+  max_iter: 10
+  learning_rate: 0.01
+  tol: 1.0e-6
+  early_stop_patience: 100
+  metric: mse
+  bounds:
+    - 0.0
+    - 1.0
+  verbose: false
+  random_seed: 42
+
+benchmark:
+  warmup_runs: 2
+  n_runs: 5
+  sizes:
+    - 32
+    - 64
+    - 128
+  input_seed: 42
+  output_file: ./results/benchmark/benchmark_results.json
+
+output:
+  save_dir: ./results/benchmark
+  save_images: false
+  save_history: false
+  log_level: WARNING
+
+imaging:
+  resist_threshold: 0.3
+  apply_resist: false
