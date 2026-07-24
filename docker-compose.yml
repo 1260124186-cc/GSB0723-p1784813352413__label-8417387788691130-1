@@ -1,23 +1,27 @@
 # 计算光刻仿真框架 Docker Compose 配置
+#
+# 用法:
+#   docker compose up --build experiment              # 实验模式（默认）
+#   docker compose --profile dev up --build dev       # 开发模式
+#   docker compose --profile benchmark up benchmark   # 基准测试
+#   docker compose --profile test up test             # 单元测试
+#   docker compose run --rm check                     # 环境诊断
+#   docker compose run --rm check check --config /app/config/my.yaml  # 诊断指定配置
+#   docker compose run --rm experiment run --mode dev --seed 99       # 透传任意CLI参数
+#   docker compose run --rm shell                     # 交互式Shell
+#
+# 所有 docker compose run 的参数直接透传给 python cli.py，
+# 与本地运行使用完全相同的 CLI 接口。
 
 services:
-  # 后端仿真服务
-  backend:
+  experiment:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: litho-sim-backend
+    container_name: litho-sim-experiment
     volumes:
-      # 挂载结果输出目录
       - ./results:/app/results
-      # 挂载配置文件（可选）
-      - ./backend/config:/app/config:ro
-    environment:
-      - PYTHONPATH=/app
-      - NUMBA_CACHE_DIR=/tmp/numba_cache
-    # 运行优化示例
-    command: python -m examples.run_optimization
-    # 资源限制（可选）
+    command: ["experiment"]
     deploy:
       resources:
         limits:
@@ -25,7 +29,18 @@ services:
         reservations:
           memory: 1G
 
-  # 性能测试服务
+  dev:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: litho-sim-dev
+    volumes:
+      - ./results:/app/results
+      - ./backend:/app
+    command: ["dev"]
+    profiles:
+      - dev
+
   benchmark:
     build:
       context: ./backend
@@ -33,14 +48,10 @@ services:
     container_name: litho-sim-benchmark
     volumes:
       - ./results:/app/results
-    environment:
-      - PYTHONPATH=/app
-      - NUMBA_CACHE_DIR=/tmp/numba_cache
-    command: python -m examples.performance_benchmark
+    command: ["benchmark"]
     profiles:
       - benchmark
 
-  # 单元测试服务
   test:
     build:
       context: ./backend
@@ -48,8 +59,29 @@ services:
     container_name: litho-sim-test
     volumes:
       - ./backend:/app
-    environment:
-      - PYTHONPATH=/app
-    command: pytest tests/ -v --tb=short
+    command: ["test", "--verbose"]
     profiles:
       - test
+
+  check:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: litho-sim-check
+    command: ["check"]
+    profiles:
+      - check
+
+  shell:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: litho-sim-shell
+    volumes:
+      - ./results:/app/results
+      - ./backend:/app
+    command: ["shell"]
+    profiles:
+      - shell
+    stdin_open: true
+    tty: true

@@ -1,19 +1,23 @@
 # 计算光刻仿真框架 Dockerfile
 # 支持 ARM64 和 AMD64 架构
+# 构建：docker build -t litho-sim .
 
-# 使用官方Python镜像，支持多架构
 FROM python:3.11-slim
 
-# 设置工作目录
-WORKDIR /app
+LABEL maintainer="Lithography Simulation Team"
+LABEL description="Computational Lithography Mask Optimization Framework"
 
-# 设置环境变量
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app \
+    NUMBA_CACHE_DIR=/tmp/numba_cache \
+    MPLBACKEND=Agg \
+    LITHO_MODE=experiment
 
-# 安装系统依赖
+WORKDIR /app
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1 \
     libglib2.0-0 \
@@ -23,20 +27,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-# 复制依赖文件
-COPY requirements.txt .
+COPY requirements-lock.txt .
+RUN pip install --no-cache-dir -r requirements-lock.txt
 
-# 安装Python依赖
-RUN pip install --no-cache-dir -r requirements.txt
-
-# 复制项目代码
 COPY . .
 
-# 创建结果输出目录
-RUN mkdir -p /app/results
+RUN chmod +x docker-entrypoint.sh && \
+    mkdir -p /app/results /tmp/numba_cache
 
-# 设置Python路径
-ENV PYTHONPATH=/app
+RUN python3 -c "from utils.env_check import check_python_version, check_packages, check_numba_jit; check_python_version(); print('Environment pre-check passed')"
 
-# 默认命令：运行优化示例
-CMD ["python", "-m", "examples.run_optimization"]
+ENTRYPOINT ["./docker-entrypoint.sh"]
+CMD ["experiment"]

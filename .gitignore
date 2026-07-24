@@ -71,6 +71,9 @@ backend/config/local_config.yaml
 .DS_Store
 Thumbs.db
 
+# Environment snapshots
+environment_snapshot.json
+
 # Docker
 .docker/
 
