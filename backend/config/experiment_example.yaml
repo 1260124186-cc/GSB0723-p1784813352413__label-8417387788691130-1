@@ -1,0 +1,62 @@
+# 批量实验配置示例
+# Experiment configuration with multiple cases
+#
+# 用法:
+#   python -m cli experiment --config config/experiment_example.yaml
+#
+# 顶层 optical_system / optimization / workload 为「基础配置」，
+# experiment.cases 下的每个 case 只需写与基础配置不同的覆盖项，
+# 执行引擎会自动深合并、按 case 名分目录落盘，并生成批次 summary.csv。
+# 每个 case 的随机种子 = --seed 基准值 + case 索引，互不干扰且可复现。
+
+# ---------- 基础配置（所有 case 默认继承） ----------
+optical_system:
+  wavelength: 193.0
+  na: 1.35
+  sigma: 0.75
+  pixel_size: 1.0
+  defocus: 0.0
+
+optimization:
+  optimizer_type: gradient_descent
+  max_iter: 50
+  learning_rate: 0.1
+  tol: 1.0e-7
+  early_stop_patience: 10
+  metric: mse
+  bounds: [0.0, 1.0]
+  verbose: false
+
+# 工作负载：目标图案与初始掩模的构造方式
+workload:
+  pattern_type: rectangle
+  size: [64, 64]
+  pattern_kwargs:
+    x_start: 20
+    x_end: 44
+    y_start: 20
+    y_end: 44
+  noise_level: 0.1
+  initial: copy
+
+# ---------- 批量 case（只写覆盖项） ----------
+experiment:
+  cases:
+    - name: gd_baseline
+      # 完全使用基础配置，作为基线
+
+    - name: gd_low_lr
+      optimization:
+        learning_rate: 0.02
+
+    - name: bfgs
+      optimization:
+        optimizer_type: bfgs
+
+    - name: circle_target
+      workload:
+        pattern_type: circle
+        pattern_kwargs:
+          cx: 32
+          cy: 32
+          radius: 16

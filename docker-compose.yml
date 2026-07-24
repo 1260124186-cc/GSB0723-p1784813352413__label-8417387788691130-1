@@ -1,23 +1,38 @@
 # 计算光刻仿真框架 Docker Compose 配置
+#
+# 服务与「三种运行方式」一一对应，命令全部收敛到统一入口 `python -m cli`：
+#   docker compose up dev                          日常开发
+#   docker compose --profile experiment up experiment   批量实验（可复现）
+#   docker compose --profile benchmark up benchmark      性能基准
+#   docker compose --profile test up test                单元测试
+#   docker compose run --rm doctor                       运行前体检/排障
+#
+# 所有服务共用同一镜像与固定线程数环境变量，保证两台机器行为一致。
+
+x-common: &common
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  environment: &common-env
+    - PYTHONPATH=/app
+    - NUMBA_CACHE_DIR=/tmp/numba_cache
+    # 固定 BLAS/OpenMP 线程数，消除跨机器浮点归约顺序差异
+    - OMP_NUM_THREADS=1
+    - OPENBLAS_NUM_THREADS=1
+    - MKL_NUM_THREADS=1
+    - NUMEXPR_NUM_THREADS=1
+  volumes:
+    - ./results:/app/results
 
 services:
-  # 后端仿真服务
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: litho-sim-backend
+  # 日常开发：快跑，体检为软告警
+  dev:
+    <<: *common
+    container_name: litho-sim-dev
     volumes:
-      # 挂载结果输出目录
       - ./results:/app/results
-      # 挂载配置文件（可选）
       - ./backend/config:/app/config:ro
-    environment:
-      - PYTHONPATH=/app
-      - NUMBA_CACHE_DIR=/tmp/numba_cache
-    # 运行优化示例
-    command: python -m examples.run_optimization
-    # 资源限制（可选）
+    command: python -m cli dev
     deploy:
       resources:
         limits:
@@ -25,31 +40,42 @@ services:
         reservations:
           memory: 1G
 
-  # 性能测试服务
+  # 批量实验：按配置批量跑 + 强制体检 + 固定种子 + 分目录落盘 + 汇总清单
+  experiment:
+    <<: *common
+    container_name: litho-sim-experiment
+    volumes:
+      - ./results:/app/results
+      - ./backend/config:/app/config:ro
+    command: python -m cli experiment --config config/experiment_example.yaml --seed 42
+    profiles:
+      - experiment
+
+  # 性能基准测试（同一执行链路 + 多次重复计时）
   benchmark:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    <<: *common
     container_name: litho-sim-benchmark
     volumes:
       - ./results:/app/results
-    environment:
-      - PYTHONPATH=/app
-      - NUMBA_CACHE_DIR=/tmp/numba_cache
-    command: python -m examples.performance_benchmark
+      - ./backend/config:/app/config:ro
+    command: python -m cli benchmark --config config/experiment_example.yaml --repeat 5
     profiles:
       - benchmark
 
-  # 单元测试服务
+  # 单元测试
   test:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    <<: *common
     container_name: litho-sim-test
     volumes:
       - ./backend:/app
-    environment:
-      - PYTHONPATH=/app
-    command: pytest tests/ -v --tb=short
+    command: python -m cli test
     profiles:
       - test
+
+  # 运行前体检 / 失败排障（环境/配置/数据/运行时）
+  doctor:
+    <<: *common
+    container_name: litho-sim-doctor
+    command: python -m cli doctor --manifest
+    profiles:
+      - doctor

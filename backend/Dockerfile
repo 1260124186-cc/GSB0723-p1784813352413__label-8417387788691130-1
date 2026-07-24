@@ -23,11 +23,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-# 复制依赖文件
-COPY requirements.txt .
+# 复制依赖文件（锁定版本优先，保证跨机器可复现）
+COPY requirements.lock requirements.txt ./
 
-# 安装Python依赖
-RUN pip install --no-cache-dir -r requirements.txt
+# 安装Python依赖：使用锁定版本，保证两台机器构建出一致环境
+RUN pip install --no-cache-dir -r requirements.lock
 
 # 复制项目代码
 COPY . .
@@ -35,8 +35,12 @@ COPY . .
 # 创建结果输出目录
 RUN mkdir -p /app/results
 
-# 设置Python路径
-ENV PYTHONPATH=/app
+# 设置Python路径，并固定 BLAS 线程数以增强数值一致性
+ENV PYTHONPATH=/app \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    NUMEXPR_NUM_THREADS=1
 
-# 默认命令：运行优化示例
-CMD ["python", "-m", "examples.run_optimization"]
+# 默认命令：通过统一入口运行日常开发模式
+CMD ["python", "-m", "cli", "dev"]
